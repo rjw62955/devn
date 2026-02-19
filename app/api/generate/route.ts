@@ -9,9 +9,11 @@ export const maxDuration = 120 // allow up to 2 minutes for generation
 // POST /api/generate — generate all four artifacts for a session
 export async function POST(req: NextRequest) {
   const supabase = createServerClient()
+  let session_id: string | null = null
 
   try {
-    const { session_id } = await req.json()
+    const body = await req.json()
+    session_id = body.session_id
 
     if (!session_id) {
       return NextResponse.json({ error: 'session_id is required' }, { status: 400 })
@@ -122,15 +124,13 @@ export async function POST(req: NextRequest) {
     console.error('[POST /api/generate]', err)
 
     // Best-effort: mark session as error
-    try {
-      const { session_id } = await req.json().catch(() => ({}))
-      if (session_id) {
-        await supabase
-          .from('project_sessions')
-          .update({ status: 'error' })
-          .eq('id', session_id)
-      }
-    } catch {}
+    if (session_id) {
+      await supabase
+        .from('project_sessions')
+        .update({ status: 'error' })
+        .eq('id', session_id)
+        .catch(() => {})
+    }
 
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }

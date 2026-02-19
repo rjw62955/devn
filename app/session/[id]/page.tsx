@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArtifactTabs } from '@/components/artifacts/ArtifactTabs'
 import { ProjectSession } from '@/lib/types'
@@ -21,6 +21,7 @@ export default function SessionPage() {
   const [session, setSession] = useState<ProjectSession | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [generationError, setGenerationError] = useState(false)
+  const generationTriggered = useRef(false)
 
   const fetchSession = useCallback(async () => {
     const res = await fetch(`/api/sessions/${id}`)
@@ -46,12 +47,22 @@ export default function SessionPage() {
         return
       }
 
+      // Trigger generation exactly once when answers are ready
+      if (data.status === 'answers_complete' && !generationTriggered.current) {
+        generationTriggered.current = true
+        fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: id }),
+        })
+      }
+
       timer = setTimeout(poll, POLL_INTERVAL_MS)
     }
 
     poll()
     return () => clearTimeout(timer)
-  }, [fetchSession])
+  }, [fetchSession, id])
 
   async function handleRetry() {
     if (!session) return

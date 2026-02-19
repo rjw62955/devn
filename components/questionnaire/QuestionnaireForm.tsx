@@ -129,13 +129,6 @@ export function QuestionnaireForm({ sessionId }: QuestionnaireFormProps) {
         throw new Error(data.error || 'Failed to save answers')
       }
 
-      // Kick off generation (fire and forget — results page will poll)
-      fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId }),
-      })
-
       router.push(`/session/${sessionId}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
