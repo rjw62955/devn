@@ -22,6 +22,7 @@ export interface QuestionField {
 export interface StepDefinition {
   title: string
   description: string
+  documents?: string[]
   fields: QuestionField[]
 }
 
@@ -269,6 +270,21 @@ function StepListField({
     onChange(value.filter((_, i) => i !== index))
   }
 
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>, index: number) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      // Add a new step after the current one
+      const newSteps = [...value]
+      newSteps.splice(index + 1, 0, '')
+      onChange(newSteps)
+      // Focus the new input on next render
+      setTimeout(() => {
+        const inputs = document.querySelectorAll<HTMLInputElement>('[data-step-input]')
+        inputs[index + 1]?.focus()
+      }, 0)
+    }
+  }
+
   return (
     <FieldWrapper field={field}>
       <div className="space-y-2">
@@ -277,8 +293,10 @@ function StepListField({
             <span className="w-6 text-center text-sm text-zinc-500 shrink-0">{i + 1}.</span>
             <input
               type="text"
+              data-step-input
               value={step}
               onChange={e => updateStep(i, e.target.value)}
+              onKeyDown={e => handleKeyDown(e, i)}
               placeholder={`Step ${i + 1}`}
               className={inputClass}
             />
@@ -298,6 +316,7 @@ function StepListField({
         >
           + Add step
         </button>
+        <p className="text-xs text-zinc-500">Press Enter to add the next step.</p>
       </div>
     </FieldWrapper>
   )
@@ -318,7 +337,6 @@ function FieldWrapper({
     <div>
       <label className="block text-sm font-medium text-zinc-300 mb-1.5">
         {field.label}
-        {field.required && <span className="ml-1 text-red-500">*</span>}
       </label>
       {field.hint && <p className="mb-2 text-xs text-zinc-500">{field.hint}</p>}
       {children}
