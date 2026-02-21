@@ -26,7 +26,7 @@ export function StructuredSchemaReview({ schema, onConfirm, loading }: Structure
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-white">Review your app structure</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Dev&apos;n translated your answers into this structure. Review it carefully —
+          Probie translated your answers into this structure. Review it carefully —
           this is what your documents will be generated from. Edit anything that looks wrong.
         </p>
       </div>

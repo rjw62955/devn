@@ -6,7 +6,7 @@ export default function HelpPage() {
       {/* Nav */}
       <nav className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/60">
         <Link href="/" className="text-lg font-bold text-white hover:text-zinc-300 transition-colors">
-          Dev&apos;n
+          Probie
         </Link>
         <Link
           href="/"
@@ -18,17 +18,17 @@ export default function HelpPage() {
 
       <div className="max-w-2xl mx-auto px-6 py-14 space-y-14">
 
-        {/* What Dev'n is */}
+        {/* What Probie is */}
         <section>
-          <h1 className="text-3xl font-bold text-white mb-4">How Dev&apos;n works</h1>
+          <h1 className="text-3xl font-bold text-white mb-4">How Probie works</h1>
           <p className="text-zinc-300 leading-relaxed mb-3">
-            Dev&apos;n is a <span className="text-indigo-400 font-medium">context engineering tool</span> for vibe coders — people who build apps by describing what they want to an AI coding assistant.
+            Probie is a <span className="text-indigo-400 font-medium">context engineering tool</span> for vibe coders — people who build apps by describing what they want to an AI coding assistant.
           </p>
           <p className="text-zinc-400 leading-relaxed mb-3">
-            The problem: AI coders need context. If you just say &ldquo;build me a task manager&rdquo; you&apos;ll get a generic app that misses your actual requirements. Dev&apos;n forces you to think through the details upfront and packages them into structured documents that give your AI the best possible shot at getting it right in one prompt.
+            The problem: AI coders need context. If you just say &ldquo;build me a task manager&rdquo; you&apos;ll get a generic app that misses your actual requirements. Probie forces you to think through the details upfront and packages them into structured documents that give your AI the best possible shot at getting it right in one prompt.
           </p>
           <p className="text-zinc-500 italic text-sm">
-            Dev&apos;n is not a chatbot, not a coding assistant, and it will not write any code for you. It produces context documents — that&apos;s it.
+            Probie is not a chatbot, not a coding assistant, and it will not write any code for you. It produces context documents — that&apos;s it.
           </p>
         </section>
 
@@ -38,32 +38,32 @@ export default function HelpPage() {
           <div className="space-y-4">
             {[
               {
-                label: 'Implementation Prompt',
+                label: 'Initiation Prompt',
                 color: 'text-indigo-400',
                 border: 'border-indigo-800/50',
                 bg: 'bg-indigo-900/10',
-                desc: 'The one-shot prompt. This is the document you paste into your AI coding tool first. It combines your Build Spec, Architecture, and Technical decisions into a single, high-context instruction for generating your app.',
+                desc: 'The one-shot prompt. Paste this into your AI coding tool first. It combines your PRD, Technical Spec, and Task List into a single high-context instruction designed to produce a near-complete first draft.',
               },
               {
-                label: 'Build Spec',
+                label: 'PRD',
                 color: 'text-violet-400',
                 border: 'border-violet-800/50',
                 bg: 'bg-violet-900/10',
-                desc: 'Defines what your app is: the core objects, required actions, main user flow, and explicit scope boundaries. This is the product spec in miniature.',
+                desc: 'Product Requirements Document. Defines what your app is: core objects, required actions, main user flow, and explicit scope boundaries.',
               },
               {
-                label: 'Architecture Discovery Sheet',
-                color: 'text-sky-400',
-                border: 'border-sky-800/50',
-                bg: 'bg-sky-900/10',
-                desc: 'Defines where and how the app runs: platforms, backend requirements, data categories, background processes, and external integrations.',
-              },
-              {
-                label: 'Technical Design Summary',
+                label: 'Technical Spec',
                 color: 'text-teal-400',
                 border: 'border-teal-800/50',
                 bg: 'bg-teal-900/10',
-                desc: 'Locks in your technology stack decisions: backend preference, hosting constraints, real-time needs, and scalability posture. Prevents your AI from making arbitrary tech choices.',
+                desc: 'Locks in your data model, authentication approach, integrations, real-time needs, and scalability posture. Prevents your AI from making arbitrary tech choices.',
+              },
+              {
+                label: 'Task List',
+                color: 'text-sky-400',
+                border: 'border-sky-800/50',
+                bg: 'bg-sky-900/10',
+                desc: 'An ordered, dependency-aware list of build tasks. Gives your AI a structured sequence to follow so it doesn\'t skip steps or build in the wrong order.',
               },
             ].map(doc => (
               <div key={doc.label} className={`rounded-lg border ${doc.border} ${doc.bg} px-5 py-4`}>
@@ -81,13 +81,13 @@ export default function HelpPage() {
             {[
               {
                 n: '1',
-                title: 'Start with the Implementation Prompt',
-                body: 'Open your AI coding tool (Cursor, Claude, Copilot, etc.) and paste the Implementation Prompt as your first message. This is the highest-context document and is designed to produce a near-complete first draft.',
+                title: 'Start with the Initiation Prompt',
+                body: 'Open your AI coding tool (Cursor, Claude, Copilot, etc.) and paste the Initiation Prompt as your first message. This is the highest-context document and is designed to produce a near-complete first draft.',
               },
               {
                 n: '2',
-                title: 'Share the other three as context',
-                body: 'The Build Spec, Architecture Discovery Sheet, and Technical Design Summary can be attached as context documents or pasted in follow-up messages if your AI asks for clarification.',
+                title: 'Share the other three as supporting context',
+                body: 'The PRD, Technical Spec, and Task List can be attached as context documents or pasted in follow-up messages if your AI asks for clarification.',
               },
               {
                 n: '3',
@@ -113,11 +113,11 @@ export default function HelpPage() {
           <h2 className="text-xl font-bold text-white mb-4">Filling out the questionnaire</h2>
           <ul className="space-y-3">
             {[
-              'Blanks and "I don\'t know" are fine. The more detail you give, the better your documents — but a blank answer won\'t break anything.',
-              'Voice users: speak your answer, then press Enter. Most list fields accept Enter to add items.',
+              'Answer in plain English — no technical knowledge required.',
               'Be specific. "A task manager for freelancers who bill hourly" is better than "a task app".',
+              'Blanks are fine. The more detail you give, the better your documents — but a vague answer won\'t break anything.',
               'If an answer gets flagged, you\'ll see a warning. You can fix it or continue anyway — it\'s non-blocking.',
-              'You can choose which documents to generate. If you only need a Build Spec, uncheck the others and the questionnaire will only ask relevant questions.',
+              'After answering, Probie translates your answers into a structured schema. You can review and edit it before generating.',
             ].map((tip, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-zinc-400">
                 <span className="mt-0.5 text-indigo-500 shrink-0">✦</span>
@@ -133,12 +133,8 @@ export default function HelpPage() {
           <div className="space-y-5">
             {[
               {
-                q: 'Which documents should I pick?',
-                a: 'Select all four if you\'re starting a new project from scratch. The Implementation Prompt alone is the most useful single document — but it\'s built from the other three, so generating all four gives you the richest context.',
-              },
-              {
-                q: 'What if I only need one document?',
-                a: 'Uncheck the ones you don\'t need on the landing page. The questionnaire will skip irrelevant steps. For example, if you just want a Build Spec, only Part 1 questions will be shown.',
+                q: 'What is the review step?',
+                a: 'After you answer the 7 questions, Probie uses AI to translate your plain-English answers into a structured app schema. You\'ll see that schema before anything is generated — you can edit any field that looks wrong, then confirm to generate your four documents.',
               },
               {
                 q: 'Can I re-generate?',
@@ -150,7 +146,7 @@ export default function HelpPage() {
               },
               {
                 q: 'Are my answers stored?',
-                a: 'Yes — your session is saved and you can return to the results page via its URL at any time. Dev\'n uses Supabase for storage.',
+                a: 'Yes — your session is saved and you can return to the results page via its URL at any time. Probie uses Supabase for storage.',
               },
             ].map(({ q, a }) => (
               <div key={q}>

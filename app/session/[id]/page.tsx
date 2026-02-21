@@ -176,7 +176,7 @@ export default function SessionPage() {
           <div className="text-center">
             <h2 className="text-xl font-semibold text-white">Interpreting your answers…</h2>
             <p className="mt-2 text-sm text-zinc-400">
-              Dev&apos;n is translating your description into a structured app schema.
+              Probie is translating your description into a structured app schema.
               This takes a few seconds.
             </p>
           </div>
@@ -191,7 +191,7 @@ export default function SessionPage() {
       <main className="min-h-screen">
         <div className="border-b border-zinc-800 px-4 py-4">
           <div className="max-w-2xl mx-auto">
-            <span className="text-lg font-bold text-white">Dev&apos;n</span>
+            <span className="text-lg font-bold text-white">Probie</span>
             <span className="ml-3 text-sm text-zinc-400">{session.title}</span>
           </div>
         </div>
@@ -213,7 +213,7 @@ export default function SessionPage() {
           <div className="text-center">
             <h2 className="text-xl font-semibold text-white">Generating your documents…</h2>
             <p className="mt-2 text-sm text-zinc-400">
-              Dev&apos;n is building your four documents from the confirmed structure.
+              Probie is building your four documents from the confirmed structure.
               This usually takes 15–30 seconds.
             </p>
           </div>
@@ -264,7 +264,7 @@ export default function SessionPage() {
       <div className="border-b border-zinc-800 px-4 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between flex-wrap gap-3">
           <div>
-            <span className="text-lg font-bold text-white">Dev&apos;n</span>
+            <span className="text-lg font-bold text-white">Probie</span>
             <span className="ml-3 text-sm text-zinc-200">{session.title}</span>
           </div>
           <div className="flex items-center gap-2">

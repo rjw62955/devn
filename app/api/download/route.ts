@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       'Content-Type': 'application/zip',
-      'Content-Disposition': `attachment; filename="${safeTitle}_devn_artifacts.zip"`,
+      'Content-Disposition': `attachment; filename="${safeTitle}_probie_artifacts.zip"`,
     },
   })
 }

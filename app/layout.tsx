@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Dev'n — Build Docs for Vibe Coders",
+  title: "Probie — Build Docs for Vibe Coders",
   description:
     'Answer a structured questionnaire. Get four professional build artifacts. Hand them to your coding AI.',
 }

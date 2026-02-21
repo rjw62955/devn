@@ -42,7 +42,7 @@ export default function LandingPage() {
     <main className="flex min-h-screen flex-col">
       {/* Nav */}
       <nav className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/60">
-        <span className="text-lg font-bold text-white">Dev&apos;n</span>
+        <span className="text-lg font-bold text-white">Probie</span>
         <Link
           href="/help"
           className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
@@ -56,13 +56,13 @@ export default function LandingPage() {
           {/* Hero */}
           <div className="mb-10 text-center">
             <h1 className="text-5xl font-bold tracking-tight text-white mb-4">
-              Dev&apos;n
+              Probie
             </h1>
             <p className="text-lg text-zinc-300 leading-relaxed mb-3">
               <span className="text-indigo-400 font-semibold">Turn your idea into context your AI coder can actually use.</span>
             </p>
             <p className="text-sm text-zinc-400 leading-relaxed mb-2">
-              Answer 7 plain-English questions. Dev&apos;n translates them into a structured app schema,
+              Answer 7 plain-English questions. Probie translates them into a structured app schema,
               shows it to you for review, then generates four build documents — engineered to give your
               coding AI enough context to produce a near-complete first draft in a single prompt.
             </p>
