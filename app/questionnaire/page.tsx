@@ -2,19 +2,15 @@ import { QuestionnaireForm } from '@/components/questionnaire/QuestionnaireForm'
 import { redirect } from 'next/navigation'
 
 interface PageProps {
-  searchParams: Promise<{ session?: string; docs?: string }>
+  searchParams: Promise<{ session?: string }>
 }
 
 export default async function QuestionnairePage({ searchParams }: PageProps) {
-  const { session, docs } = await searchParams
+  const { session } = await searchParams
 
   if (!session) {
     redirect('/')
   }
-
-  const selectedDocuments = docs
-    ? docs.split(',').map(d => decodeURIComponent(d.trim())).filter(Boolean)
-    : undefined
 
   return (
     <main className="min-h-screen">
@@ -26,7 +22,7 @@ export default async function QuestionnairePage({ searchParams }: PageProps) {
         </div>
       </div>
 
-      <QuestionnaireForm sessionId={session} selectedDocuments={selectedDocuments} />
+      <QuestionnaireForm sessionId={session} />
     </main>
   )
 }

@@ -1,93 +1,39 @@
-import { QuestionnaireAnswers } from '@/lib/types'
+import { StructuredSchema } from '@/lib/types'
 
 // ============================================================
-// Template structures
-// These are the enforcement layer. The LLM must conform to them.
+// Document templates
+// All four artifacts are generated strictly from StructuredSchema.
+//
+// DB column → UI label mapping:
+//   implementation_prompt        → Initiation Prompt
+//   build_spec                   → PRD
+//   technical_design_summary     → Technical Spec
+//   architecture_discovery_sheet → Task List
 // ============================================================
 
-export const BUILD_SPEC_TEMPLATE = `# 5-Minute AI Build Spec
-
-## 1. What Is This?
-{ONE_SENTENCE_DEFINITION}
-
-## 2. Core Object(s)
-
-**Primary Object:** {MAIN_OBJECT}
-
-Fields:
-{OBJECT_FIELDS}
-
-{SECONDARY_OBJECTS}
-
-## 3. Required Actions
-{REQUIRED_ACTIONS}
-
-## 4. Main Flow (Happy Path)
-{MAIN_FLOW_STEPS}
-
-## 5. Critical Rules
-{CRITICAL_RULES}
-
-## 6. Explicitly Out of Scope
-{OUT_OF_SCOPE}`
-
-export const ARCHITECTURE_DISCOVERY_SHEET_TEMPLATE = `# Architecture Discovery Sheet
-
-## 1. Where Does It Run?
-{PLATFORM_DESCRIPTION}
-
-## 2. Backend Requirements
-{BACKEND_REQUIREMENTS}
-
-## 3. Data Categories
-{DATA_CATEGORIES}
-
-## 4. Background Processes
-{BACKGROUND_PROCESSES}
-
-## 5. External Integrations
-{EXTERNAL_INTEGRATIONS}
-
-## 6. Business Logic Placement
-{BUSINESS_LOGIC_PLACEMENT}`
-
-export const TECHNICAL_DESIGN_SUMMARY_TEMPLATE = `# Technical Design Summary
-
-- **Frontend:** {FRONTEND}
-- **Backend:** {BACKEND}
-- **Database:** {DATABASE}
-- **File Storage:** {FILE_STORAGE}
-- **Business Logic:** {BUSINESS_LOGIC}
-- **Background Jobs:** {BACKGROUND_JOBS}
-- **External APIs:** {EXTERNAL_APIS}
-- **Authentication:** {AUTHENTICATION}
-- **Real-time:** {REAL_TIME}
-- **Scalability:** {SCALABILITY}`
-
-export const IMPLEMENTATION_PROMPT_TEMPLATE = `You are acting as a senior software engineer.
+export const INITIATION_PROMPT_TEMPLATE = `You are acting as a senior software engineer.
 Your task is to implement the project described below strictly according to the provided documents.
 
-**Project Name:** {PROJECT_NAME}
-**Primary Objective:** {PRIMARY_OBJECTIVE}
+**Project:** {APP_SUMMARY}
+**Primary user:** {TARGET_USER}
 
-You will receive the following artifacts:
-- Build Spec
-- Architecture Discovery Sheet
-- Technical Design Summary
+You will receive three supporting documents:
+- PRD (Product Requirements Document)
+- Technical Spec
+- Task List
 
-These documents define the scope and architecture of the system.
+These documents define the full scope and architecture. Do not deviate from them.
 
 ---
 
 ## Constraints
 
-- Follow the Technical Design Summary as the architectural authority.
-- Do not introduce features that are not explicitly listed.
+- Follow the Technical Spec as the architectural authority.
+- Do not introduce features not listed in the PRD.
 - Do not modify the data model unless you clearly explain why it is necessary.
 - Do not move business logic into the UI layer.
 - Do not introduce new dependencies unless justified.
-- Keep changes scoped to one feature at a time.
-- Small change → small diff.
+- Keep changes scoped to one task at a time.
 
 ---
 
@@ -96,12 +42,12 @@ These documents define the scope and architecture of the system.
 1. Summarize your understanding of the system.
 2. List any ambiguities or assumptions you are making.
 3. Identify any risks or structural concerns.
-4. Propose a clear, step-by-step implementation plan.
+4. Confirm the task you are implementing.
 5. Wait for approval before generating code.
 
 ---
 
-## After Implementing Each Feature
+## After Implementing Each Task
 
 - Provide a summary of changes made.
 - State whether any data structures were modified.
@@ -109,157 +55,187 @@ These documents define the scope and architecture of the system.
 
 ---
 
-Do not begin implementation until approval is given.
+Do not begin implementation until approval is given.`
+
+export const PRD_TEMPLATE = `# Product Requirements Document
+
+## Overview
+{APP_SUMMARY}
+
+**Primary user:** {TARGET_USER}
 
 ---
 
-## Your Build Artifacts
+## Core Actions
 
-### Build Spec
-{BUILD_SPEC}
-
----
-
-### Architecture Discovery Sheet
-{ARCHITECTURE_DISCOVERY_SHEET}
+{ACTIONS}
 
 ---
 
-### Technical Design Summary
-{TECHNICAL_DESIGN_SUMMARY}`
+## User Flow
+
+{USER_FLOW}
+
+---
+
+## Business Rules
+
+{BUSINESS_RULES}
+
+---
+
+## Out of Scope (v1)
+
+{OUT_OF_SCOPE}`
+
+export const TECHNICAL_SPEC_TEMPLATE = `# Technical Spec
+
+## Core Data Objects
+
+{CORE_OBJECTS}
+
+## Data Persistence
+
+{DATA_PERSISTENCE}
+
+## Platforms
+
+{PLATFORMS}
+
+## Authentication
+
+{AUTHENTICATION}
+
+## Real-Time Requirements
+
+{REAL_TIME}
+
+## Automations
+
+{AUTOMATIONS}
+
+## External Dependencies
+
+{EXTERNAL_DEPENDENCIES}
+
+## Scalability
+
+{SCALABILITY}`
+
+export const TASK_LIST_TEMPLATE = `# Build Task List
+
+Ordered by dependency. Complete tasks in sequence. Do not skip ahead.
+
+{TASKS}`
 
 // ============================================================
 // Prompt builder — produces a single Claude prompt
 // that returns all four artifacts as structured JSON
 // ============================================================
 
-export function buildGenerationPrompt(answers: QuestionnaireAnswers): string {
-  const { part1, part2, part3 } = answers
+export function buildGenerationPrompt(schema: StructuredSchema): string {
+  const coreObjectsSummary = schema.core_objects.map(obj => {
+    const fields = schema.core_fields[obj]
+    if (fields && fields.length > 0) {
+      return `**${obj}**: ${fields.join(', ')}`
+    }
+    return `**${obj}**`
+  }).join('\n')
 
-  return `You are a technical documentation specialist. Using the structured answers below, generate four professional build artifacts.
+  const secondaryObjectsSummary = schema.secondary_objects.length > 0
+    ? schema.secondary_objects.join(', ')
+    : 'None'
+
+  return `You are a technical documentation specialist. Using the structured schema below, generate four professional build artifacts.
 
 Return your response as valid JSON only, with no markdown fences, no explanation, and no text outside the JSON object. The JSON must match this exact shape:
 {
+  "implementation_prompt": "...",
   "build_spec": "...",
-  "architecture_discovery_sheet": "...",
   "technical_design_summary": "...",
-  "implementation_prompt": "..."
+  "architecture_discovery_sheet": "..."
 }
 
 Each value is a complete markdown document (string). Use \\n for newlines inside strings.
 
 ---
 
-## USER'S QUESTIONNAIRE ANSWERS
+## STRUCTURED SCHEMA
 
-### PART 1 — Build Spec
+**App summary:** ${schema.app_summary}
+**Target user:** ${schema.target_user}
 
-**A. One-Sentence Definition**
-- What is this app? ${part1.a.what}
-- Who is it for? ${part1.a.who}
-- Core outcome: ${part1.a.outcome}
+**Core objects and fields:**
+${coreObjectsSummary}
 
-**B. Core Object**
-- Main object: ${part1.b.mainObject}
-- Required fields: ${part1.b.requiredFields.join(', ')}
-- Secondary objects: ${part1.b.secondaryObjects || 'None'}
+**Secondary objects:** ${secondaryObjectsSummary}
 
-**C. Required Actions**
-${part1.c.actions.map((a, i) => `${i + 1}. ${a}`).join('\n')}
+**Actions:** ${schema.actions.join(', ')}
 
-**D. Main Flow (Happy Path)**
-${part1.d.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+**User flow:**
+${schema.user_flow.map((s, i) => `${i + 1}. ${s}`).join('\n')}
 
-**E. Critical Rules**
-${part1.e.rules.map(r => `- ${r}`).join('\n')}
+**Business rules:**
+${schema.business_rules.map(r => `- ${r}`).join('\n') || '- None specified'}
 
-**F. Explicitly Out of Scope**
-${part1.f.exclusions.map(e => `- ${e}`).join('\n')}
+**Automations:**
+${schema.automations.map(a => `- ${a}`).join('\n') || '- None'}
 
-### PART 2 — Architecture Discovery
+**External dependencies:** ${schema.external_dependencies.join(', ') || 'None'}
 
-**A. Where Does It Run?**
-- Platforms: ${part2.a.platforms.join(', ')}
-- Offline support: ${part2.a.offlineSupport ? 'Yes' : 'No'}
+**Data persistence:** ${schema.data_persistence.join(', ')}
 
-**B. Backend Requirements**
-- Data persists across devices: ${part2.b.persistAcrossDevices ? 'Yes' : 'No'}
-- Authentication required: ${part2.b.authRequired ? 'Yes' : 'No'}
-- External APIs: ${part2.b.externalAPIs ? 'Yes' : 'No'}
-- File uploads: ${part2.b.fileUploads ? 'Yes' : 'No'}
-- Notifications: ${part2.b.notifications ? 'Yes' : 'No'}
+**Platforms:** ${schema.platforms.join(', ') || 'Not specified'}
 
-**C. Data Categories**
-- Structured data: ${part2.c.structuredData}
-- Files: ${part2.c.files}
-- Temporary data: ${part2.c.temporaryData}
+**Authentication required:** ${schema.authentication_required ? 'Yes' : 'No'}
 
-**D. Background Processes**
-${part2.d.backgroundProcesses}
+**Real-time required:** ${schema.real_time_required ? 'Yes' : 'No'}
 
-**E. External Integrations**
-${part2.e.externalIntegrations}
-
-**F. Business Logic Placement**
-${part2.f.businessLogicPlacement}
-
-### PART 3 — Technical Decision Anchors
-
-- Backend preference: ${part3.backendPreference}
-- Hosting constraints: ${part3.hostingConstraints}
-- Real-time updates needed: ${part3.realTimeUpdates ? 'Yes' : 'No'}
-- Scalability concern: ${part3.scalabilityConcern}
+**Scalability stage:** ${schema.scalability_stage}
 
 ---
 
-## ARTIFACT TEMPLATES
+## ARTIFACT INSTRUCTIONS
 
-Generate each artifact to strictly follow its template structure.
+### 1. implementation_prompt
+Generate the Initiation Prompt for the coding AI.
+Use this template (fill in {placeholders}):
 
-### Build Spec Template
-${BUILD_SPEC_TEMPLATE}
+${INITIATION_PROMPT_TEMPLATE}
 
-### Architecture Discovery Sheet Template
-${ARCHITECTURE_DISCOVERY_SHEET_TEMPLATE}
+### 2. build_spec
+Generate the PRD (Product Requirements Document).
+Use this template (fill in {placeholders}):
 
-### Technical Design Summary Template
-${TECHNICAL_DESIGN_SUMMARY_TEMPLATE}
+${PRD_TEMPLATE}
 
-### Implementation Prompt Template
-${IMPLEMENTATION_PROMPT_TEMPLATE}
+For {OUT_OF_SCOPE}: infer any obvious exclusions from the scope of what was described (e.g. "No team collaboration", "No mobile app"). If none are implied, write "Nothing explicitly excluded — confirm scope with user before expanding."
 
-For the implementation_prompt artifact:
-- Fill {PROJECT_NAME} with the app's name derived from the answers.
-- Fill {PRIMARY_OBJECTIVE} with the one-sentence definition.
-- Fill {BUILD_SPEC}, {ARCHITECTURE_DISCOVERY_SHEET}, {TECHNICAL_DESIGN_SUMMARY} with the full text of those artifacts you just generated.
-- Keep all constraint and workflow text verbatim — do not paraphrase or shorten it.
+### 3. technical_design_summary
+Generate the Technical Spec.
+Use this template (fill in {placeholders}):
+
+${TECHNICAL_SPEC_TEMPLATE}
+
+For {CORE_OBJECTS}: list each object with its fields as bullet points.
+For {AUTHENTICATION}: "Required" or "Not required" with brief note.
+For {REAL_TIME}: "Required" or "Not required" with brief note.
+For {SCALABILITY}: a concise note based on the scalability_stage value.
+
+### 4. architecture_discovery_sheet
+Generate the Task List.
+Use this template:
+
+${TASK_LIST_TEMPLATE}
+
+For {TASKS}: Generate an ordered, numbered list of build tasks following these rules:
+- MVP-first ordering
+- Backend/infrastructure setup before frontend
+- Authentication before any protected routes
+- Core data model implementation before UI
+- Automations after base features are working
+- Each task must be specific enough to execute (no vague tasks like "build the app")
+- Group related tasks under phase headers (## Phase 1: Setup, ## Phase 2: Core, etc.)
 
 Generate all four artifacts now.`
 }
-
-// ============================================================
-// Seed data for the templates table
-// ============================================================
-
-export const TEMPLATE_SEEDS = [
-  {
-    name: 'Build Spec',
-    template_type: 'build_spec',
-    content_structure: BUILD_SPEC_TEMPLATE,
-  },
-  {
-    name: 'Architecture Discovery Sheet',
-    template_type: 'architecture_discovery_sheet',
-    content_structure: ARCHITECTURE_DISCOVERY_SHEET_TEMPLATE,
-  },
-  {
-    name: 'Technical Design Summary',
-    template_type: 'technical_design_summary',
-    content_structure: TECHNICAL_DESIGN_SUMMARY_TEMPLATE,
-  },
-  {
-    name: 'Implementation Prompt',
-    template_type: 'implementation_prompt',
-    content_structure: IMPLEMENTATION_PROMPT_TEMPLATE,
-  },
-]

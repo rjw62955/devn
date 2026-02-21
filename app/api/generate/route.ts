@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
 import { anthropic } from '@/lib/anthropic/client'
 import { buildGenerationPrompt } from '@/lib/templates'
-import { QuestionnaireAnswers, GeneratedArtifacts } from '@/lib/types'
+import { StructuredSchema, GeneratedArtifacts } from '@/lib/types'
 
 export const maxDuration = 120 // allow up to 2 minutes for generation
 
-// POST /api/generate — generate all four artifacts for a session
+// POST /api/generate — generate all four artifacts from the structured schema
 export async function POST(req: NextRequest) {
   const supabase = createServerClient()
   let session_id: string | null = null
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     // 1. Load the session
     const { data: session, error: sessionError } = await supabase
       .from('project_sessions')
-      .select('id, status, questionnaire_answers')
+      .select('id, status, structured_schema')
       .eq('id', session_id)
       .single()
 
@@ -30,9 +30,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 })
     }
 
-    if (!session.questionnaire_answers) {
+    if (!session.structured_schema) {
       return NextResponse.json(
-        { error: 'Questionnaire must be completed before generating artifacts' },
+        { error: 'Structured schema must exist before generating artifacts' },
         { status: 422 }
       )
     }
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       .eq('id', session_id)
 
     // 3. Build prompt and call Claude
-    const prompt = buildGenerationPrompt(session.questionnaire_answers as QuestionnaireAnswers)
+    const prompt = buildGenerationPrompt(session.structured_schema as StructuredSchema)
 
     const message = await anthropic.messages.create({
       model: 'claude-sonnet-4-6',
@@ -73,7 +73,6 @@ export async function POST(req: NextRequest) {
     try {
       artifacts = JSON.parse(cleaned)
     } catch {
-      // Mark as error and surface the raw response for debugging
       await supabase
         .from('project_sessions')
         .update({ status: 'error' })
@@ -123,13 +122,13 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[POST /api/generate]', err)
 
-    // Best-effort: mark session as error
     if (session_id) {
-      await supabase
-        .from('project_sessions')
-        .update({ status: 'error' })
-        .eq('id', session_id)
-        .catch(() => {})
+      try {
+        await supabase
+          .from('project_sessions')
+          .update({ status: 'error' })
+          .eq('id', session_id)
+      } catch { /* best-effort */ }
     }
 
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

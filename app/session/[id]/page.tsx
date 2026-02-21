@@ -3,16 +3,17 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArtifactTabs } from '@/components/artifacts/ArtifactTabs'
-import { ProjectSession } from '@/lib/types'
+import { StructuredSchemaReview } from '@/components/review/StructuredSchemaReview'
+import { ProjectSession, StructuredSchema } from '@/lib/types'
 
 const POLL_INTERVAL_MS = 3000
 
-// Display order: Implementation Prompt first — it's the one-shot prompt you give your AI first
+// DB column → UI label mapping (per the new document set)
 const ARTIFACT_LABELS = [
-  { key: 'implementation_prompt', label: 'Implementation Prompt' },
-  { key: 'build_spec', label: 'Build Spec' },
-  { key: 'architecture_discovery_sheet', label: 'Architecture Discovery Sheet' },
-  { key: 'technical_design_summary', label: 'Technical Design Summary' },
+  { key: 'implementation_prompt', label: 'Initiation Prompt' },
+  { key: 'build_spec', label: 'PRD' },
+  { key: 'technical_design_summary', label: 'Technical Spec' },
+  { key: 'architecture_discovery_sheet', label: 'Task List' },
 ]
 
 export default function SessionPage() {
@@ -22,8 +23,9 @@ export default function SessionPage() {
   const [session, setSession] = useState<ProjectSession | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [generationError, setGenerationError] = useState(false)
+  const [confirmingGenerate, setConfirmingGenerate] = useState(false)
   const [copyAllDone, setCopyAllDone] = useState(false)
-  const generationTriggered = useRef(false)
+  const translationTriggered = useRef(false)
 
   const fetchSession = useCallback(async () => {
     const res = await fetch(`/api/sessions/${id}`)
@@ -49,35 +51,75 @@ export default function SessionPage() {
         return
       }
 
-      // Trigger generation exactly once when answers are ready
-      if (data.status === 'answers_complete' && !generationTriggered.current) {
-        generationTriggered.current = true
-        fetch('/api/generate', {
+      // Trigger translation exactly once when narrative answers are ready
+      if (data.status === 'answers_complete' && !translationTriggered.current) {
+        translationTriggered.current = true
+        fetch('/api/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: id }),
         })
       }
 
-      timer = setTimeout(poll, POLL_INTERVAL_MS)
+      // Keep polling until we reach translation_complete or complete
+      if (data.status !== 'translation_complete') {
+        timer = setTimeout(poll, POLL_INTERVAL_MS)
+      }
     }
 
     poll()
     return () => clearTimeout(timer)
   }, [fetchSession, id])
 
+  async function handleConfirmGenerate(editedSchema: StructuredSchema) {
+    if (!session) return
+    setConfirmingGenerate(true)
+    setGenerationError(false)
+
+    try {
+      // Save the (possibly edited) schema back to the session
+      await fetch(`/api/sessions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structured_schema: editedSchema }),
+      })
+
+      // Trigger generation
+      fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: id }),
+      })
+
+      // Optimistically show generating state and start polling
+      setSession(prev => prev ? { ...prev, status: 'generating' } : prev)
+
+      let timer: ReturnType<typeof setTimeout>
+      const poll = async () => {
+        const data = await fetchSession()
+        if (!data) return
+        if (data.status === 'complete') { setConfirmingGenerate(false); return }
+        if (data.status === 'error') { setGenerationError(true); setConfirmingGenerate(false); return }
+        timer = setTimeout(poll, POLL_INTERVAL_MS)
+      }
+      poll()
+    } catch {
+      setGenerationError(true)
+      setConfirmingGenerate(false)
+    }
+  }
+
   async function handleRetry() {
     if (!session) return
     setGenerationError(false)
     setSession(prev => prev ? { ...prev, status: 'generating' } : prev)
 
-    await fetch('/api/generate', {
+    fetch('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: id }),
     })
 
-    // Resume polling
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
       const data = await fetchSession()
@@ -113,7 +155,7 @@ export default function SessionPage() {
       <CenteredMessage>
         <h2 className="text-xl font-semibold text-white mb-2">Generation failed</h2>
         <p className="text-zinc-400 text-sm mb-6">
-          Something went wrong while generating your artifacts. Your answers are saved.
+          Something went wrong while generating your documents. Your answers are saved.
         </p>
         <button
           onClick={handleRetry}
@@ -125,16 +167,53 @@ export default function SessionPage() {
     )
   }
 
-  // ── Loading / Generating ─────────────────────────────────
-  if (!session || session.status !== 'complete') {
+  // ── Translating (AI is interpreting narrative answers) ───
+  if (!session || session.status === 'answers_complete' || session.status === 'translating') {
     return (
       <CenteredMessage>
         <div className="flex flex-col items-center gap-5">
           <Spinner />
           <div className="text-center">
-            <h2 className="text-xl font-semibold text-white">Generating your artifacts…</h2>
+            <h2 className="text-xl font-semibold text-white">Interpreting your answers…</h2>
             <p className="mt-2 text-sm text-zinc-400">
-              Dev&apos;n is analyzing your answers and building your four documents.
+              Dev&apos;n is translating your description into a structured app schema.
+              This takes a few seconds.
+            </p>
+          </div>
+        </div>
+      </CenteredMessage>
+    )
+  }
+
+  // ── Review ───────────────────────────────────────────────
+  if (session.status === 'translation_complete' && session.structured_schema) {
+    return (
+      <main className="min-h-screen">
+        <div className="border-b border-zinc-800 px-4 py-4">
+          <div className="max-w-2xl mx-auto">
+            <span className="text-lg font-bold text-white">Dev&apos;n</span>
+            <span className="ml-3 text-sm text-zinc-400">{session.title}</span>
+          </div>
+        </div>
+        <StructuredSchemaReview
+          schema={session.structured_schema}
+          onConfirm={handleConfirmGenerate}
+          loading={confirmingGenerate}
+        />
+      </main>
+    )
+  }
+
+  // ── Generating ───────────────────────────────────────────
+  if (session.status === 'generating' || confirmingGenerate) {
+    return (
+      <CenteredMessage>
+        <div className="flex flex-col items-center gap-5">
+          <Spinner />
+          <div className="text-center">
+            <h2 className="text-xl font-semibold text-white">Generating your documents…</h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Dev&apos;n is building your four documents from the confirmed structure.
               This usually takes 15–30 seconds.
             </p>
           </div>
@@ -144,6 +223,14 @@ export default function SessionPage() {
   }
 
   // ── Complete ─────────────────────────────────────────────
+  if (session.status !== 'complete') {
+    return (
+      <CenteredMessage>
+        <Spinner />
+      </CenteredMessage>
+    )
+  }
+
   const artifacts = ARTIFACT_LABELS.map(({ key, label }) => ({
     key,
     label,
@@ -207,14 +294,13 @@ export default function SessionPage() {
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-white">{session.title}</h1>
           <p className="mt-1 text-sm text-zinc-300">
-            Your build artifacts are ready. Bookmark this page — the URL is your permanent link.
+            Your documents are ready. Bookmark this page — the URL is your permanent link.
           </p>
         </div>
 
-        {/* Order instruction */}
         <div className="mb-5 rounded-lg border border-indigo-600 bg-indigo-800/50 px-4 py-3">
           <p className="text-sm text-indigo-100">
-            <span className="font-semibold">Give these to your AI in the order shown</span> — start with the Implementation Prompt. The other three provide supporting context.
+            <span className="font-semibold">Give these to your AI in the order shown</span> — start with the Initiation Prompt. The other three provide supporting context.
           </p>
         </div>
 

@@ -1,71 +1,38 @@
 // ============================================================
-// Questionnaire Answer Shape
+// Narrative input — what the user answers (plain English)
 // ============================================================
 
-export interface Part1Answers {
-  a: {
-    what: string        // "This is a ___"
-    who: string         // "that lets ___"
-    outcome: string     // "do ___"
-  }
-  b: {
-    mainObject: string
-    requiredFields: string[]
-    secondaryObjects: string
-  }
-  c: {
-    actions: string[]   // max 5
-  }
-  d: {
-    steps: string[]     // happy path steps
-  }
-  e: {
-    rules: string[]     // critical rules only
-  }
-  f: {
-    exclusions: string[] // explicitly out of scope
-  }
+export interface NarrativeAnswers {
+  problem: string       // What problem does this app solve?
+  users: string         // Who is it for?
+  flow: string          // Walk me through what happens start to finish
+  data: string          // What information does the app need to remember?
+  multi_user: string    // Does more than one type of person interact?
+  automations: string   // Does anything happen automatically?
+  rules: string         // Rules, constraints, limitations
 }
 
-export interface Part2Answers {
-  a: {
-    platforms: string[]
-    offlineSupport: boolean
-  }
-  b: {
-    persistAcrossDevices: boolean
-    authRequired: boolean
-    externalAPIs: boolean
-    fileUploads: boolean
-    notifications: boolean
-  }
-  c: {
-    structuredData: string
-    files: string
-    temporaryData: string
-  }
-  d: {
-    backgroundProcesses: string
-  }
-  e: {
-    externalIntegrations: string
-  }
-  f: {
-    businessLogicPlacement: string
-  }
-}
+// ============================================================
+// Structured schema — AI-translated from narrative answers.
+// This is the single source of truth for document generation.
+// ============================================================
 
-export interface Part3Answers {
-  backendPreference: string
-  hostingConstraints: string
-  realTimeUpdates: boolean
-  scalabilityConcern: string
-}
-
-export interface QuestionnaireAnswers {
-  part1: Part1Answers
-  part2: Part2Answers
-  part3: Part3Answers
+export interface StructuredSchema {
+  app_summary: string
+  target_user: string
+  core_objects: string[]
+  core_fields: Record<string, string[]>
+  secondary_objects: string[]
+  actions: string[]
+  user_flow: string[]
+  business_rules: string[]
+  automations: string[]
+  external_dependencies: string[]
+  data_persistence: string[]
+  platforms: string[]
+  authentication_required: boolean
+  real_time_required: boolean
+  scalability_stage: string
 }
 
 // ============================================================
@@ -75,6 +42,8 @@ export interface QuestionnaireAnswers {
 export type SessionStatus =
   | 'draft'
   | 'answers_complete'
+  | 'translating'
+  | 'translation_complete'
   | 'generating'
   | 'complete'
   | 'error'
@@ -87,26 +56,20 @@ export interface ProjectSession {
   id: string
   title: string
   project_description: string
-  questionnaire_answers: QuestionnaireAnswers | null
+  narrative_answers: NarrativeAnswers | null
+  structured_schema: StructuredSchema | null
   status: SessionStatus
+  // Artifact columns — mapped to new document names in the UI:
+  // build_spec             → PRD
+  // architecture_discovery_sheet → Task List
+  // technical_design_summary     → Technical Spec
+  // implementation_prompt        → Initiation Prompt
   build_spec: string | null
   architecture_discovery_sheet: string | null
   technical_design_summary: string | null
   implementation_prompt: string | null
   created_at: string
   updated_at: string
-}
-
-export interface Template {
-  id: string
-  name: string
-  template_type:
-    | 'build_spec'
-    | 'architecture_discovery_sheet'
-    | 'technical_design_summary'
-    | 'implementation_prompt'
-  content_structure: string
-  created_at: string
 }
 
 // ============================================================

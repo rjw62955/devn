@@ -1,267 +1,100 @@
 import { StepDefinition } from './QuestionStep'
 
 // ============================================================
-// All questionnaire steps, in order.
-// Maps directly to the three-part questionnaire document.
+// Narrative questionnaire — 7 plain-English questions.
+// The user answers these; an AI translates them into the
+// structured schema used for document generation.
 // ============================================================
 
 export const QUESTIONNAIRE_STEPS: StepDefinition[] = [
-  // ──────────────────────────────────────────────────────────
-  // PART 1 — Build Spec
-  // ──────────────────────────────────────────────────────────
   {
-    title: 'Part 1 of 3 — Define Your App',
-    description: "Let's start with what your app is and who it's for.",
-    documents: ['Build Spec'],
+    title: 'What problem does it solve?',
+    description: "Describe the app in plain terms — what it does and why someone would use it.",
     fields: [
       {
-        key: 'p1_a_what',
-        label: 'What is this app?',
-        hint: 'Describe the type of app in a few words. Example: "a task manager", "a budget tracker"',
-        type: 'text',
-        placeholder: 'a task manager',
-      },
-      {
-        key: 'p1_a_who',
-        label: 'Who is it for?',
-        hint: 'Your target user. Example: "freelancers", "small teams", "students"',
-        type: 'text',
-        placeholder: 'freelancers',
-      },
-      {
-        key: 'p1_a_outcome',
-        label: 'What core outcome does it produce?',
-        hint: 'What can the user do or achieve? Example: "track time across projects", "split bills with friends"',
-        type: 'text',
-        placeholder: 'track time across projects',
-      },
-    ],
-  },
-  {
-    title: 'Core Object',
-    description: 'Every app revolves around one main "thing". Define it here.',
-    documents: ['Build Spec'],
-    fields: [
-      {
-        key: 'p1_b_mainObject',
-        label: 'What is the main object this app revolves around?',
-        hint: 'A single noun. Example: Task, Invoice, Entry, Trip, Report',
-        type: 'text',
-        placeholder: 'Task',
-      },
-      {
-        key: 'p1_b_requiredFields',
-        label: 'What fields must this object have?',
-        hint: 'Required fields only. Press Enter after each one.',
-        type: 'tag-list',
-        placeholder: 'e.g. title, due_date, status',
-        maxItems: 20,
-      },
-      {
-        key: 'p1_b_secondaryObjects',
-        label: 'Are there any secondary objects?',
-        hint: 'Optional. Press Enter after each one. Leave blank if none.',
-        type: 'tag-list',
-        placeholder: 'e.g. User, Project',
-        maxItems: 10,
-      },
-    ],
-  },
-  {
-    title: 'Required Actions',
-    description: 'List the 3–5 essential things users must be able to do.',
-    documents: ['Build Spec'],
-    fields: [
-      {
-        key: 'p1_c_actions',
-        label: 'Required actions (max 5)',
-        hint: 'Examples: "Create task", "Edit task", "Mark complete", "Delete task". Press Enter after each.',
-        type: 'tag-list',
-        placeholder: 'e.g. Create task',
-        maxItems: 5,
-      },
-    ],
-  },
-  {
-    title: 'Main Flow',
-    description: 'Describe the most important use case, step by step.',
-    documents: ['Build Spec'],
-    fields: [
-      {
-        key: 'p1_d_steps',
-        label: 'Main flow steps',
-        hint: 'Start with the user opening the app. End with the core outcome achieved.',
-        type: 'step-list',
-      },
-    ],
-  },
-  {
-    title: 'Rules & Boundaries',
-    description: "Lock in what's critical and what's out of scope for v1.",
-    documents: ['Build Spec'],
-    fields: [
-      {
-        key: 'p1_e_rules',
-        label: 'Critical rules',
-        hint: 'Hard constraints only. Examples: "Title cannot be blank", "Task must belong to a user". Press Enter after each.',
-        type: 'tag-list',
-        placeholder: 'e.g. Title cannot be blank',
-      },
-      {
-        key: 'p1_f_exclusions',
-        label: 'Explicitly out of scope (v1)',
-        hint: '3–5 things you are deliberately NOT building. Press Enter after each.',
-        type: 'tag-list',
-        placeholder: 'e.g. No team collaboration',
-        maxItems: 5,
-      },
-    ],
-  },
-
-  // ──────────────────────────────────────────────────────────
-  // PART 2 — Architecture Discovery
-  // ──────────────────────────────────────────────────────────
-  {
-    title: 'Part 2 of 3 — Where Does It Run?',
-    description: 'Tell us about the platform and infrastructure your app needs.',
-    documents: ['Architecture Discovery Sheet'],
-    fields: [
-      {
-        key: 'p2_a_platforms',
-        label: 'Where does the app run?',
-        hint: 'Select all that apply.',
-        type: 'checkbox-group',
-        options: ['Web', 'Mobile (iOS)', 'Mobile (Android)', 'Desktop'],
-      },
-      {
-        key: 'p2_a_offlineSupport',
-        label: 'Does it need offline support?',
-        type: 'boolean',
-      },
-    ],
-  },
-  {
-    title: 'Backend Requirements',
-    description: 'Determine what your backend needs to handle.',
-    documents: ['Architecture Discovery Sheet'],
-    fields: [
-      {
-        key: 'p2_b_persistAcrossDevices',
-        label: 'Does data need to persist across devices?',
-        type: 'boolean',
-      },
-      {
-        key: 'p2_b_authRequired',
-        label: 'Is authentication required?',
-        type: 'boolean',
-      },
-      {
-        key: 'p2_b_externalAPIs',
-        label: 'Are external APIs involved?',
-        type: 'boolean',
-      },
-      {
-        key: 'p2_b_fileUploads',
-        label: 'Does the app handle file uploads?',
-        type: 'boolean',
-      },
-      {
-        key: 'p2_b_notifications',
-        label: 'Are notifications required?',
-        type: 'boolean',
-      },
-    ],
-  },
-  {
-    title: 'Data Categories',
-    description: 'Describe where your data lives.',
-    documents: ['Architecture Discovery Sheet'],
-    fields: [
-      {
-        key: 'p2_c_structuredData',
-        label: 'What structured data must persist long-term?',
-        hint: 'Example: "User profiles", "tasks", "invoices". Press Enter after each.',
-        type: 'tag-list',
-        placeholder: 'e.g. User profiles',
-      },
-      {
-        key: 'p2_c_files',
-        label: 'Are there files (images, PDFs, etc.)?',
-        hint: 'Describe what files, or write "None"',
-        type: 'text',
-        placeholder: 'e.g. None, or: profile images, generated PDFs',
-      },
-      {
-        key: 'p2_c_temporaryData',
-        label: 'Is there temporary or derived data?',
-        hint: 'Example: "API responses cached briefly", "Computed totals". Write "None" if not applicable.',
-        type: 'text',
-        placeholder: 'e.g. None, or: cached API responses',
-      },
-    ],
-  },
-  {
-    title: 'Background Processes & Integrations',
-    description: 'Does anything run automatically or connect to outside services?',
-    documents: ['Architecture Discovery Sheet'],
-    fields: [
-      {
-        key: 'p2_d_backgroundProcesses',
-        label: 'Does anything happen automatically without user interaction?',
-        hint: 'Examples: scheduled reminders, periodic sync, timed jobs. Write "None" if not applicable.',
+        key: 'problem',
+        label: 'What is this app, and what problem does it solve?',
+        hint: 'No technical terms needed. Just describe it like you would to a friend.',
         type: 'textarea',
-        placeholder: 'e.g. None, or: daily reminder emails at 9am',
-      },
-      {
-        key: 'p2_e_externalIntegrations',
-        label: 'What external systems does this app depend on?',
-        hint: 'Examples: "Stripe", "OpenAI", "Google Maps". Press Enter after each. Write "None" if not applicable.',
-        type: 'tag-list',
-        placeholder: 'e.g. Stripe',
-      },
-      {
-        key: 'p2_f_businessLogicPlacement',
-        label: 'Where should calculations and business rules live?',
-        hint: 'Frontend, Backend, or Mixed? If unsure, say "Unsure".',
-        type: 'text',
-        placeholder: 'e.g. Backend, or: Mixed, or: Unsure',
+        placeholder: 'e.g. A tool for freelancers to track their time across multiple client projects and generate simple invoices.',
       },
     ],
   },
-
-  // ──────────────────────────────────────────────────────────
-  // PART 3 — Technical Decision Anchors
-  // ──────────────────────────────────────────────────────────
   {
-    title: 'Part 3 of 3 — Technical Decisions',
-    description: "These answers lock in your stack. Answer honestly — there's no wrong answer.",
-    documents: ['Technical Design Summary'],
+    title: 'Who is it for?',
+    description: "Tell us who will actually use this app.",
     fields: [
       {
-        key: 'p3_backendPreference',
-        label: 'Do you prefer a managed backend or a custom server?',
-        hint: 'Managed = Supabase, Firebase, etc. Custom = Express, FastAPI, etc.',
+        key: 'users',
+        label: 'Who is the primary user of this app?',
+        hint: 'Be specific. "Everyone" is not a useful answer.',
         type: 'text',
-        placeholder: 'e.g. Managed (Supabase), or: Custom (Node/Express), or: No preference',
+        placeholder: 'e.g. Freelance designers who work with multiple clients at once',
       },
+    ],
+  },
+  {
+    title: 'How does it work?',
+    description: "Walk us through what actually happens when someone uses the app.",
+    fields: [
       {
-        key: 'p3_hostingConstraints',
-        label: 'Do you have any hosting constraints?',
-        hint: 'Example: "Must be on AWS", "Vercel preferred", "No paid services". Write "None" if open.',
-        type: 'text',
-        placeholder: 'e.g. None, or: Vercel only, or: Must be self-hosted',
+        key: 'flow',
+        label: 'Describe what happens when someone uses the app, from start to finish.',
+        hint: 'Walk through the main thing the app does, step by step. Include what the user does and what the app does in response.',
+        type: 'textarea',
+        placeholder: 'e.g. The user signs in, creates a new project for a client, starts a timer when they begin working, stops it when done, and at the end of the month generates an invoice from all the logged hours.',
       },
+    ],
+  },
+  {
+    title: 'What does it need to remember?',
+    description: "Describe the information this app stores and keeps track of.",
+    fields: [
       {
-        key: 'p3_realTimeUpdates',
-        label: 'Does the app need real-time updates?',
-        hint: 'Example: live chat, collaborative editing, live dashboards.',
-        type: 'boolean',
+        key: 'data',
+        label: 'What information does the app need to store or remember?',
+        hint: 'Think about what data would be lost if you closed the app and came back later.',
+        type: 'textarea',
+        placeholder: 'e.g. Client names and contact details, projects with hourly rates, individual time entries with start/stop timestamps, generated invoices.',
       },
+    ],
+  },
+  {
+    title: 'Who else is involved?',
+    description: "Some apps have multiple types of users with different roles.",
+    fields: [
       {
-        key: 'p3_scalabilityConcern',
-        label: 'Is scalability a concern right now or later?',
-        type: 'text',
-        placeholder: 'e.g. Later — v1 is just for me, or: Now — expecting high traffic',
+        key: 'multi_user',
+        label: 'Does more than one person or role interact with this app?',
+        hint: 'For example: admins and regular users, buyers and sellers, managers and employees. If it\'s just one person, say so.',
+        type: 'textarea',
+        placeholder: 'e.g. Just me — this is a solo tool. OR: Freelancers create and manage projects; clients can view and approve invoices via a shared link.',
+      },
+    ],
+  },
+  {
+    title: 'Does anything happen automatically?',
+    description: "Some apps do things without the user actively clicking a button.",
+    fields: [
+      {
+        key: 'automations',
+        label: 'Does anything happen automatically — on a schedule, triggered by an event, or in the background?',
+        hint: 'Examples: email reminders, automatic status changes, scheduled reports, background syncs. If nothing, say "Nothing — everything is triggered by the user."',
+        type: 'textarea',
+        placeholder: 'e.g. Nothing automatic. OR: Send a weekly summary email every Monday. Automatically mark invoices as overdue after 30 days.',
+      },
+    ],
+  },
+  {
+    title: 'Rules and limits',
+    description: "Every app has constraints — things it must enforce or things it deliberately won't do.",
+    fields: [
+      {
+        key: 'rules',
+        label: 'Are there any rules, constraints, or limitations the app must follow?',
+        hint: 'Include hard rules (e.g. "a project must have a client"), things out of scope (e.g. "no team collaboration in v1"), or any technical constraints you know about.',
+        type: 'textarea',
+        placeholder: 'e.g. Each time entry must belong to a project. Invoices cannot be edited after they\'re sent. No team features in v1 — single user only.',
       },
     ],
   },

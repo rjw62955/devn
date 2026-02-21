@@ -37,7 +37,7 @@ export async function PATCH(
     const body = await req.json()
 
     // Only allow these fields to be patched
-    const allowed = ['questionnaire_answers', 'status']
+    const allowed = ['narrative_answers', 'structured_schema', 'status']
     const update: Record<string, unknown> = {}
     for (const key of allowed) {
       if (key in body) update[key] = body[key]
