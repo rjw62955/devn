@@ -68,6 +68,8 @@ export interface ProjectSession {
   architecture_discovery_sheet: string | null
   technical_design_summary: string | null
   implementation_prompt: string | null
+  selected_documents: string[] | null
+  generation_error: string | null
   created_at: string
   updated_at: string
 }

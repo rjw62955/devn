@@ -154,9 +154,14 @@ export default function SessionPage() {
     return (
       <CenteredMessage>
         <h2 className="text-xl font-semibold text-white mb-2">Generation failed</h2>
-        <p className="text-zinc-400 text-sm mb-6">
+        <p className="text-zinc-400 text-sm mb-4">
           Something went wrong while generating your documents. Your answers are saved.
         </p>
+        {session?.generation_error && (
+          <pre className="mb-5 rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-xs text-red-300 text-left whitespace-pre-wrap break-words max-w-sm">
+            {session.generation_error}
+          </pre>
+        )}
         <button
           onClick={handleRetry}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors"

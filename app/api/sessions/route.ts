@@ -5,7 +5,7 @@ import { createServerClient } from '@/lib/supabase/server'
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { title, project_description } = body
+    const { title, project_description, selected_documents } = body
 
     if (!title?.trim() || !project_description?.trim()) {
       return NextResponse.json(
@@ -15,9 +15,17 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = createServerClient()
+    const row: Record<string, unknown> = {
+      title: title.trim(),
+      project_description: project_description.trim(),
+    }
+    if (Array.isArray(selected_documents)) {
+      row.selected_documents = selected_documents
+    }
+
     const { data, error } = await supabase
       .from('project_sessions')
-      .insert({ title: title.trim(), project_description: project_description.trim() })
+      .insert(row)
       .select('id')
       .single()
 

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { DOCUMENTS, ALL_DOC_KEYS } from '@/lib/documents'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -10,10 +11,17 @@ export default function LandingPage() {
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [selectedDocs, setSelectedDocs] = useState<string[]>(ALL_DOC_KEYS)
+
+  function toggleDoc(key: string) {
+    setSelectedDocs(prev =>
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    )
+  }
 
   async function handleStart(e: React.FormEvent) {
     e.preventDefault()
-    if (!title.trim() || !description.trim()) return
+    if (!title.trim() || !description.trim() || selectedDocs.length === 0) return
 
     setLoading(true)
     setError('')
@@ -22,7 +30,11 @@ export default function LandingPage() {
       const res = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim(), project_description: description.trim() }),
+        body: JSON.stringify({
+          title: title.trim(),
+          project_description: description.trim(),
+          selected_documents: selectedDocs,
+        }),
       })
 
       if (!res.ok) {
@@ -109,31 +121,43 @@ export default function LandingPage() {
 
             <button
               type="submit"
-              disabled={loading || !title.trim() || !description.trim()}
+              disabled={loading || !title.trim() || !description.trim() || selectedDocs.length === 0}
               className="w-full rounded-lg bg-indigo-600 px-6 py-3.5 text-base font-semibold text-white hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               {loading ? 'Starting…' : 'Start Building →'}
             </button>
           </form>
 
-          {/* Documents generated */}
+          {/* Document selection */}
           <div className="mt-8 rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-3">
-              Always generates all four documents
+              Documents to generate
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: 'Initiation Prompt', sub: 'The one-shot prompt for your coding AI' },
-                { label: 'PRD', sub: 'Product requirements and user flow' },
-                { label: 'Technical Spec', sub: 'Data model, auth, integrations' },
-                { label: 'Task List', sub: 'Ordered, dependency-aware build tasks' },
-              ].map(doc => (
-                <div key={doc.label} className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2.5">
-                  <div className="text-sm font-medium text-zinc-200">{doc.label}</div>
-                  <div className="text-xs text-zinc-500 mt-0.5">{doc.sub}</div>
-                </div>
-              ))}
+              {DOCUMENTS.map(doc => {
+                const selected = selectedDocs.includes(doc.key)
+                return (
+                  <button
+                    key={doc.key}
+                    type="button"
+                    onClick={() => toggleDoc(doc.key)}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      selected
+                        ? 'border-indigo-500 bg-indigo-900/30'
+                        : 'border-zinc-800 bg-zinc-900 opacity-50'
+                    }`}
+                  >
+                    <div className={`text-sm font-medium ${selected ? 'text-indigo-200' : 'text-zinc-400'}`}>
+                      {doc.label}
+                    </div>
+                    <div className="text-xs text-zinc-500 mt-0.5">{doc.sub}</div>
+                  </button>
+                )
+              })}
             </div>
+            {selectedDocs.length === 0 && (
+              <p className="mt-2 text-xs text-red-400">Select at least one document.</p>
+            )}
           </div>
 
           {/* How it works */}
